@@ -1,5 +1,18 @@
 <template>
-    <TableView :data="table.data" :page="page" :search="useTableSearch">
+    <TableView :data="table.data" :page="page" :search="useTableSearch" :collapse="false">
+        <template #search>
+            <el-form :inline="true" :model="searchForm" ref="searchRef" class="search-form"
+                @keyup.enter="useTableSearchFormSubmit">
+                <el-form-item label="命名空间" prop="name">
+                    <el-input v-model.trim="searchForm.name" placeholder="请输入命名空间名称" clearable
+                        class="search-input" />
+                </el-form-item>
+                <el-form-item>
+                    <SearchBtn :onclick="useTableSearchFormSubmit" />
+                    <ResetBtn :onclick="useTableSearchResetLoad" />
+                </el-form-item>
+            </el-form>
+        </template>
         <template #header>
             <CreateBtn :onclick="createData" />
             <RefreshIconBtn :onclick="useTableSearch" />
@@ -47,6 +60,7 @@ const {
         api: 'natsjob/api/namespace',
         excelName: '',
         searchFields: {
+            name: null
         }
     }
 )
@@ -75,4 +89,25 @@ const removeData = async (row) => {
 
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+
+    :deep(.el-form-item) {
+        margin: 0;
+    }
+
+    :deep(.el-form-item__label) {
+        padding-right: 8px;
+        font-size: 13px;
+        color: var(--el-text-color-regular);
+    }
+
+    .search-input {
+        width: 220px;
+    }
+}
+</style>

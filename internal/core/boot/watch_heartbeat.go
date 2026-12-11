@@ -1,14 +1,28 @@
 package boot
 
 import (
+	"regexp"
+
 	"natsjob/internal/core/register/client_reg"
 	"natsjob/internal/core/register/server_reg"
 	"natsjob/logger"
 	"natsjob/pkg/json"
+	"natsjob/pkg/strutil"
 
 	"github.com/nats-io/nats.go"
 	"go.uber.org/zap"
 )
+
+// natsUrlFieldRe 匹配注册信息 JSON 中的 natsUrl 字段值
+var natsUrlFieldRe = regexp.MustCompile(`("natsUrl"\s*:\s*")([^"]*)(")`)
+
+// maskNatsUrl 日志脱敏: 注册信息里的 natsUrl 可能带账号密码, 只保留 ip:端口
+func maskNatsUrl(value string) string {
+	return natsUrlFieldRe.ReplaceAllStringFunc(value, func(m string) string {
+		sub := natsUrlFieldRe.FindStringSubmatch(m)
+		return sub[1] + strutil.NatsAddr(sub[2]) + sub[3]
+	})
+}
 
 func watchClientReg(entry nats.KeyValueEntry) {
 	checkKVKeyValue()
@@ -22,7 +36,7 @@ func watchClientReg(entry nats.KeyValueEntry) {
 		logger.Error("unmarshal clientReg fail",
 			zap.String("clientRegKey", clientRegKey),
 			zap.Uint64("revision", revision),
-			zap.String("value", string(entry.Value())),
+			zap.String("value", maskNatsUrl(string(entry.Value()))),
 			zap.Error(err),
 		)
 		return
@@ -46,7 +60,7 @@ func watchClientReg(entry nats.KeyValueEntry) {
 	logger.Info("clientReg kv update",
 		zap.String("clientRegKey", clientRegKey),
 		zap.Uint64("revision", revision),
-		zap.String("value", string(entry.Value())),
+		zap.String("value", maskNatsUrl(string(entry.Value()))),
 		zap.Time("Created", entry.Created()),
 	)
 }

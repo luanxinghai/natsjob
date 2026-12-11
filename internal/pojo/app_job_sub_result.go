@@ -13,6 +13,24 @@ type AppJobSubResultQuery struct {
 	MonitorPayload string `json:"monitorPayload"`
 }
 
+// AppJobSubResultAggQuery 任务结果子数据聚合查询：按命名空间全局检索，
+// 另支持客户端 / 场景等子任务维度的可选筛选
+type AppJobSubResultAggQuery struct {
+	page.Pagination
+	NamespaceId    string `json:"namespaceId" binding:"required"`
+	StartDate      string `json:"startDate"`
+	EndDate        string `json:"endDate"`
+	Status         string `json:"status"`
+	AppName        string `json:"appName"`
+	JobName        string `json:"jobName"`
+	JobId          string `json:"jobId"`
+	ClientId       string `json:"clientId"`
+	SceneName      string `json:"sceneName"`
+	Reason         string `json:"reason"`
+	MonitorStatus  string `json:"monitorStatus"`
+	MonitorPayload string `json:"monitorPayload"`
+}
+
 type AppJobSubResultVo struct {
 	ID             string `json:"id" comment:"id"`
 	ParentID       string `json:"parentId" comment:"父任务id"`

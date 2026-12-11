@@ -4,6 +4,7 @@ import (
 	"natsjob/logger"
 	"natsjob/pkg/datetime"
 	"natsjob/pkg/strutil"
+	"sort"
 	"strings"
 	"time"
 
@@ -24,6 +25,8 @@ type ClientReg struct {
 	MachineMemoryUsage string    `json:"machineMemoryUsage"`
 	ProcessCPUUsage    string    `json:"processCpuUsage"`
 	ProcessMemoryRSS   string    `json:"processMemoryRss"`
+	//客户端所连 NATS 地址, 由客户端上报, 未上报时为空
+	NatsUrl string `json:"natsUrl"`
 }
 
 type ClientRegVo struct {
@@ -39,11 +42,45 @@ type ClientRegVo struct {
 	MachineMemoryUsage string `json:"machineMemoryUsage"`
 	ProcessCPUUsage    string `json:"processCpuUsage"`
 	ProcessMemoryRSS   string `json:"processMemoryRss"`
+	NatsUrl            string `json:"natsUrl"`
 }
 type ClientRegNsVo struct {
 	Namespace  string         `json:"namespace"`
 	AppName    string         `json:"appName"`
 	ClientRegs []*ClientRegVo `json:"clientRegs"`
+}
+
+// ClientRegAppVo 按服务聚合的客户端注册概览, 不含客户端明细
+// 供首页/列表页做轻量展示, 明细仍走 GetNsClientRegApp
+type ClientRegAppVo struct {
+	Namespace      string `json:"namespace"`
+	AppName        string `json:"appName"`
+	ClientRegCount int    `json:"clientRegCount"`
+	ActiveCount    int    `json:"activeCount"`
+	MaxWeight      int    `json:"maxWeight"`
+	FirstIp        string `json:"firstIp"`
+	StartTime      string `json:"startTime"`
+	UpdateTime     string `json:"updateTime"`
+}
+
+// ClientRegAppPageVo 客户端注册概览分页结果
+// AppTotal/ClientTotal 为该命名空间未过滤的服务数与注册总数, Total 为命中关键字后的服务数
+type ClientRegAppPageVo struct {
+	List        []*ClientRegAppVo `json:"list"`
+	Total       int64             `json:"total"`
+	Current     int               `json:"current"`
+	Size        int               `json:"size"`
+	AppTotal    int               `json:"appTotal"`
+	ClientTotal int               `json:"clientTotal"`
+}
+
+// ClientRegStatVo 客户端注册统计(首页概览只展示数值)
+// AppTotal 为服务总数(默认取注册表口径, 调用方可用数据库口径覆盖)
+// OnlineAppTotal 为至少有一个可用客户端(weight>0)的服务数, ClientTotal 为注册客户端总数
+type ClientRegStatVo struct {
+	AppTotal       int `json:"appTotal"`
+	OnlineAppTotal int `json:"onlineAppTotal"`
+	ClientTotal    int `json:"clientTotal"`
 }
 type ClientRegManager struct {
 	clientMap cmap.ConcurrentMap[string, cmap.ConcurrentMap[string, *ClientReg]]
@@ -197,6 +234,128 @@ func (c *ClientRegManager) GetNsClientRegApp(namespace string, appName string) [
 	return clientRegInfos
 }
 
+// GetClientRegAppPage 分页获取指定命名空间下按服务聚合的客户端注册概览
+// keyword 为空表示不过滤, 否则对服务名或任一客户端 ip 做不区分大小写的包含匹配
+// 返回的 List 不含客户端明细, 单页只序列化 size 条, 供首页轮询/列表页使用
+// GetClientRegStat 统计指定命名空间下的服务数与注册客户端数(只做数值聚合, 首页概览用)
+func (c *ClientRegManager) GetClientRegStat(namespace string) *ClientRegStatVo {
+	stat := &ClientRegStatVo{}
+	if c.clientMap.Count() == 0 {
+		return stat
+	}
+
+	nsPrefix := strutil.JoinByDot(namespace) + "."
+	c.clientMap.IterCb(func(nsAppName string, appMap cmap.ConcurrentMap[string, *ClientReg]) {
+		if !strings.HasPrefix(nsAppName, nsPrefix) {
+			return
+		}
+
+		online := false
+		appMap.IterCb(func(clientID string, reg *ClientReg) {
+			stat.ClientTotal++
+			if reg.Weight > 0 {
+				online = true
+			}
+		})
+
+		stat.AppTotal++
+		if online {
+			stat.OnlineAppTotal++
+		}
+	})
+
+	return stat
+}
+
+func (c *ClientRegManager) GetClientRegAppPage(namespace string, keyword string, offset int, size int) *ClientRegAppPageVo {
+	if size <= 0 {
+		size = 10
+	}
+	result := &ClientRegAppPageVo{
+		List: make([]*ClientRegAppVo, 0),
+		Size: size,
+	}
+	if c.clientMap.Count() == 0 {
+		return result
+	}
+
+	// 命名空间前缀带尾点, 避免 ns1 误匹配 ns10
+	nsPrefix := strutil.JoinByDot(namespace) + "."
+	kw := strings.ToLower(strings.TrimSpace(keyword))
+	matchedApps := make([]*ClientRegAppVo, 0)
+
+	c.clientMap.IterCb(func(nsAppName string, appMap cmap.ConcurrentMap[string, *ClientReg]) {
+		if !strings.HasPrefix(nsAppName, nsPrefix) {
+			return
+		}
+		appName := strings.TrimPrefix(nsAppName, nsPrefix)
+
+		vo := &ClientRegAppVo{
+			Namespace: namespace,
+			AppName:   appName,
+		}
+		hit := kw == "" || strings.Contains(strings.ToLower(appName), kw)
+
+		var firstClientID string
+		var lastUpdate, earliestStart time.Time
+		appMap.IterCb(func(clientID string, reg *ClientReg) {
+			vo.ClientRegCount++
+			if reg.Weight > 0 {
+				vo.ActiveCount++
+			}
+			if reg.Weight > vo.MaxWeight {
+				vo.MaxWeight = reg.Weight
+			}
+			if reg.UpdateTime.After(lastUpdate) {
+				lastUpdate = reg.UpdateTime
+			}
+			if earliestStart.IsZero() || reg.StartTime.Before(earliestStart) {
+				earliestStart = reg.StartTime
+			}
+			// 取 clientID 最小的客户端作为代表, 保证多次轮询展示稳定
+			if firstClientID == "" || clientID < firstClientID {
+				firstClientID = clientID
+				vo.FirstIp = reg.Ip
+			}
+			if !hit && strings.Contains(strings.ToLower(reg.Ip), kw) {
+				hit = true
+			}
+		})
+
+		if !earliestStart.IsZero() {
+			vo.StartTime = datetime.DateTimeMs(earliestStart)
+		}
+		if !lastUpdate.IsZero() {
+			vo.UpdateTime = datetime.DateTimeMs(lastUpdate)
+		}
+
+		result.AppTotal++
+		result.ClientTotal += vo.ClientRegCount
+		if hit {
+			matchedApps = append(matchedApps, vo)
+		}
+	})
+
+	// 服务名升序, 保证翻页结果稳定
+	sort.Slice(matchedApps, func(i, j int) bool {
+		return matchedApps[i].AppName < matchedApps[j].AppName
+	})
+
+	result.Total = int64(len(matchedApps))
+	if offset < 0 {
+		offset = 0
+	}
+	if offset < len(matchedApps) {
+		end := offset + size
+		if end > len(matchedApps) {
+			end = len(matchedApps)
+		}
+		result.List = matchedApps[offset:end]
+	}
+
+	return result
+}
+
 func (c *ClientRegManager) toVo(reg *ClientReg) *ClientRegVo {
 	return &ClientRegVo{
 		ID:                 reg.ID,
@@ -211,5 +370,7 @@ func (c *ClientRegManager) toVo(reg *ClientReg) *ClientRegVo {
 		MachineMemoryUsage: reg.MachineMemoryUsage,
 		ProcessCPUUsage:    reg.ProcessCPUUsage,
 		ProcessMemoryRSS:   reg.ProcessMemoryRSS,
+		//只展示 ip:端口, 地址里若带账号密码不向前端暴露
+		NatsUrl: strutil.NatsAddr(reg.NatsUrl),
 	}
 }

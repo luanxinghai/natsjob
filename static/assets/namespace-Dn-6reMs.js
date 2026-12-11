@@ -1,0 +1,1 @@
+import{yi as e}from"./main-fpgGeKEm.js";var t=e(`1`),n=e(`app`),r=e(``);export{n,r,t};

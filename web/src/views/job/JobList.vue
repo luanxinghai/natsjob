@@ -83,22 +83,20 @@
             <el-table-column prop="namespaceId" label="命名空间编号" min-width="180"></el-table-column>
             <el-table-column prop="createdAt" label="创建日期" min-width="180"></el-table-column>
             <el-table-column prop="updatedAt" label="更新日期" min-width="180"></el-table-column>
-            <el-table-column fixed="right" label="操作" width="200">
+            <el-table-column fixed="right" label="操作" width="160">
                 <template #default="{ row }">
-                    <GridRow :span="4">
-                        <div @click="editData(row)">
-                            <EditIconBtn />
+                    <GridRow :span="4" gap="4">
+                        <div>
+                            <RowActionBtn icon="ri-pencil-line" tip="编辑" @click="editData(row)" />
                         </div>
                         <div>
                             <RemoveIconBtn @confirm="useTableRemove(row.id)" />
                         </div>
                         <div>
-                            <ViewIconBtn @click="jobResultTab(row)" />
+                            <RowActionBtn icon="ri-list-check-2" tip="任务结果" tone="primary" @click="jobResultTab(row)" />
                         </div>
                         <div>
-                            <el-button text bg type="success" @click="jobSend(row)">
-                                执行
-                            </el-button>
+                            <RowActionBtn icon="ri-play-line" tip="执行" tone="primary" @click="jobSend(row)" />
                         </div>
                     </GridRow>
                 </template>

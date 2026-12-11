@@ -54,6 +54,10 @@ func InitRouter() *gin.Engine {
 		biz.POST("app-job-result/stat", api_service.AppJobResultStat)
 		biz.POST("app-job-sub-result/list", api_service.AppJobSubResultList)
 
+		//任务结果聚合：只按命名空间全局检索，不限定任务，供「任务结果聚合」两个菜单页使用
+		biz.POST("app-job-result/agg/list", api_service.AppJobResultAggList)
+		biz.POST("app-job-sub-result/agg/list", api_service.AppJobSubResultAggList)
+
 	}
 
 	console := r.Group("/natsjob/api/console/")
@@ -64,6 +68,10 @@ func InitRouter() *gin.Engine {
 		console.POST("current-server-reg", console_service.CurrentServerReg)
 		console.POST("client-reg-ns", console_service.ClientRegNs)
 		console.POST("client-reg-app", console_service.ClientRegApp)
+		//客户端注册概览分页(不含客户端明细, 供首页/列表页轻量展示)
+		console.POST("client-reg-app-page", console_service.ClientRegAppPage)
+		//客户端注册统计(首页只显示数值)
+		console.POST("client-reg-stat", console_service.ClientRegStat)
 
 		//缓存统计
 		console.POST("cache/stat", cache_service.CacheStat)

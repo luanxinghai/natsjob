@@ -1,6 +1,6 @@
 <template>
-    <el-button plain>
-        <i class="ri-refresh-line"></i> &nbsp;&nbsp;{{ name }}
+    <el-button plain class="text-action">
+        <i class="ri-restart-line text-action__icon"></i>{{ name }}
     </el-button>
 </template>
 
@@ -11,4 +11,17 @@ const name = defineModel("name", {
 })
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.text-action {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 13px;
+
+    &__icon {
+        margin-right: 5px;
+        font-size: 15px;
+        vertical-align: -1px;
+    }
+}
+</style>

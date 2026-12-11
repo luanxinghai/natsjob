@@ -1,0 +1,1 @@
+var e=e=>{let t=String(e||``).trim();if(!t)return``;let n=t.lastIndexOf(`@`);n>=0&&(t=t.slice(n+1));let r=t.indexOf(`://`);r>=0&&(t=t.slice(r+3));let i=t.search(/[/?#]/);return i>=0&&(t=t.slice(0,i)),t};export{e as t};

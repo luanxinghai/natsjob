@@ -16,7 +16,7 @@ export const loadMenu = async () => {
       name: "NsList",
       url: "NsList",
       component: "NsList",
-      icon: "ri-blaze-line",
+      icon: "ri-folders-line",
       menuName: "命名空间",
     },
     {
@@ -24,7 +24,7 @@ export const loadMenu = async () => {
       name: "AppList",
       url: "AppList",
       component: "AppList",
-      icon: "ri-typhoon-line",
+      icon: "ri-apps-2-line",
       menuName: "服务任务",
     },
     {
@@ -32,8 +32,35 @@ export const loadMenu = async () => {
       name: "ClientRegList",
       url: "ClientRegList",
       component: "ClientRegList",
-      icon: "ri-windows-line",
+      icon: "ri-computer-line",
       menuName: "客户端注册",
+    },
+    {
+      //大菜单: 任务结果聚合, 只有两个子列表页, 自身不落地页面
+      path: "/job-result-agg",
+      name: "JobResultAggMenu",
+      url: "JobResultAgg",
+      component: "JobResultAgg",
+      icon: "ri-database-2-line",
+      menuName: "任务结果聚合",
+      children: [
+        {
+          path: "/job/result/agg",
+          name: "JobResultAgg",
+          url: "JobResultAgg",
+          component: "JobResultAgg",
+          icon: "ri-file-list-3-line",
+          menuName: "任务结果聚合",
+        },
+        {
+          path: "/job/result/agg-sub",
+          name: "JobResultAggSub",
+          url: "JobResultAggSub",
+          component: "JobResultAggSub",
+          icon: "ri-list-check-2",
+          menuName: "任务结果子聚合",
+        },
+      ],
     },
   ]
   let myMenu = setMenu(menuSelf)
@@ -84,7 +111,8 @@ let setMenu = (menuSelf) => {
 
     let cMenu = {
       name: ms.name,
-      path: ms.path,
+      //分组菜单可用自身 path 覆盖, 避免与子路由路径重复
+      path: item.path ?? ms.path,
       meta: {
         ifont: item.icon,
         title: item.menuName,

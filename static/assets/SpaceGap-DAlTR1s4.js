@@ -1,0 +1,1 @@
+import{$r as e,Fr as t,Nr as n,ci as r,ti as i,wr as a}from"./main-fpgGeKEm.js";var o={__name:`SpaceGap`,props:{count:{default:2,type:Number},countModifiers:{}},emits:[`update:count`],setup(o){let s=r(o,`count`);return(r,o)=>(e(!0),n(a,null,i(s.value,r=>(e(),n(a,null,[t(` \xA0 `)],64))),256))}};export{o as t};

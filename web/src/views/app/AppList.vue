@@ -1,11 +1,12 @@
 <template>
-    <TableView :data="table.data" :page="page" :search="useTableSearch">
+    <TableView :data="table.data" :page="page" :search="useTableSearch" :collapse="false">
         <template #search>
-            <el-form :inline="true" :model="searchForm" :rules="rules" ref="searchRef" label-width="80px" @keyup.enter="useTableSearchFormSubmit">
+            <el-form :inline="true" :model="searchForm" :rules="rules" ref="searchRef" class="search-form"
+                @keyup.enter="useTableSearchFormSubmit">
                 <el-form-item label="服务名" prop="name">
-                    <el-input v-model.trim="searchForm.name" clearable style="width: 140px;"></el-input>
+                    <el-input v-model.trim="searchForm.name" placeholder="请输入服务名" clearable class="search-input" />
                 </el-form-item>
-                <el-form-item style="margin-left: 10px;">
+                <el-form-item>
                     <SearchBtn :onclick="useTableSearchFormSubmit" />
                     <ResetBtn :onclick="useTableSearchResetLoad" />
                 </el-form-item>
@@ -23,20 +24,20 @@
             <el-table-column prop="namespaceId" label="命名空间编号" min-width="160"></el-table-column>
             <el-table-column prop="createdAt" label="创建日期" min-width="180"></el-table-column>
             <el-table-column prop="updatedAt" label="更新日期" min-width="180"></el-table-column>
-            <el-table-column fixed="right" label="操作" width="140">
+            <el-table-column fixed="right" label="操作" width="160">
                 <template #default="{ row }">
-                    <GridRow :span="4">
-                        <div @click="editData(row)">
-                            <EditIconBtn />
+                    <GridRow :span="4" gap="4">
+                        <div>
+                            <RowActionBtn icon="ri-pencil-line" tip="编辑" @click="editData(row)" />
                         </div>
                         <div>
                             <RemoveIconBtn @confirm="useTableRemove(row.id)" />
                         </div>
                         <div>
-                            <ViewIconBtn @click="jobTab(row)" />
+                            <RowActionBtn icon="ri-list-check-2" tip="任务列表" tone="primary" @click="jobTab(row)" />
                         </div>
-                        <div @click="view(row)">
-                            <RegIconBtn />
+                        <div>
+                            <RowActionBtn icon="ri-computer-line" tip="客户端注册" tone="primary" @click="view(row)" />
                         </div>
                     </GridRow>
                 </template>
@@ -116,4 +117,25 @@ const view = (row) => {
 
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+
+    :deep(.el-form-item) {
+        margin: 0;
+    }
+
+    :deep(.el-form-item__label) {
+        padding-right: 8px;
+        font-size: 13px;
+        color: var(--el-text-color-regular);
+    }
+
+    .search-input {
+        width: 220px;
+    }
+}
+</style>

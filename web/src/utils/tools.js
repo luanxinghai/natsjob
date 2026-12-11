@@ -146,6 +146,42 @@ export const timeSpan = (old_date) => {
 }
 
 /**
+ * 相对时间：刚刚 / X分钟前 / X小时前 / X天前 / X个月前 / X年前
+ * @param {*} date 目标时间，支持可被 new Date 解析的字符串或时间戳
+ * @param {*} suffix 是否带「前」字，默认 true
+ * @returns 无法解析时返回 "-"
+ */
+export const timeAgo = (date, suffix = true) => {
+  if (!date) {
+    return "-"
+  }
+  const target = new Date(date)
+  if (isNaN(target.getTime())) {
+    return "-"
+  }
+  const diff = Math.floor((Date.now() - target.getTime()) / 1000)
+  const unit = (num, name) => `${num}${name}${suffix ? "前" : ""}`
+  if (diff < 60) {
+    return "刚刚"
+  }
+  if (diff < 3600) {
+    return unit(Math.floor(diff / 60), "分钟")
+  }
+  if (diff < 86400) {
+    return unit(Math.floor(diff / 3600), "小时")
+  }
+  const days = Math.floor(diff / 86400)
+  if (days < 30) {
+    return unit(days, "天")
+  }
+  const months = Math.floor(days / 30)
+  if (months < 12) {
+    return unit(months, "个月")
+  }
+  return unit(Math.floor(months / 12), "年")
+}
+
+/**
  * 分割路径
  * @param {*} path
  */

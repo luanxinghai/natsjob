@@ -48,7 +48,7 @@
                 </template>
             </el-table-column>
 
-            <el-table-column prop="reason" label="说明" min-width="200" show-overflow-tooltip></el-table-column>
+            <el-table-column prop="reason" label="说明" min-width="360" show-overflow-tooltip></el-table-column>
 
             <el-table-column prop="timeSpan" label="耗时" min-width="120">
                 <template #default="{ row }">
@@ -79,14 +79,14 @@
             <el-table-column prop="namespaceId" label="命名空间编号" min-width="180"></el-table-column>
             <el-table-column prop="createdAt" label="创建日期" min-width="180"></el-table-column>
             <el-table-column prop="updatedAt" label="更新日期" min-width="180"></el-table-column>
-            <el-table-column fixed="right" label="操作" width="160">
+            <el-table-column fixed="right" label="操作" width="140">
                 <template #default="{ row }">
-                    <GridRow :span="3">
-                        <div @click="showSubList(row)">
-                            <ViewSubIconBtn />
+                    <GridRow :span="3" gap="4">
+                        <div>
+                            <RowActionBtn icon="ri-apps-2-line" tip="子任务" @click="showSubList(row)" />
                         </div>
-                        <div @click="showDetail(row)">
-                            <DetailIconBtn />
+                        <div>
+                            <RowActionBtn icon="ri-file-text-line" tip="详情" @click="showDetail(row)" />
                         </div>
                         <div>
                             <n-button v-if="row.status === 'create'" size="small" type="error" tertiary
@@ -136,14 +136,11 @@ const {
     },
 });
 
-// 状态下拉快捷选项
-const statusOptions = [
-    { label: "运行中", value: "create" },
-    { label: "成功", value: "success" },
-    { label: "失败", value: "fail" },
-    { label: "过期", value: "expired" },
-    { label: "取消", value: "cancel" },
-]
+// 状态下拉快捷选项: 直接显示英文状态值
+const statusOptions = ["create", "success", "fail", "expired", "cancel"].map((v) => ({
+    label: v,
+    value: v,
+}))
 
 onMounted(() => {
     useTableSearch();

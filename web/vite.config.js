@@ -12,6 +12,7 @@ import { createSvgIconsPlugin } from "vite-plugin-svg-icons"
 import ViteImages from "vite-plugin-vue-images"
 import VueSetupExtend from "vite-plugin-vue-setup-extend"
 import vueJsx from "@vitejs/plugin-vue-jsx"
+import { codeInspectorPlugin } from "code-inspector-plugin"
 
 export default defineConfig({
   // Vite+ 格式检查配置
@@ -30,6 +31,8 @@ export default defineConfig({
     htmlWhitespaceSensitivity: "css",
     vueIndentScriptAndStyle: false,
     sortPackageJson: false,
+    rangeStart: 0,
+    rangeEnd: null,
     ignorePatterns: [
       "/dist/*",
       ".local",
@@ -42,12 +45,23 @@ export default defineConfig({
       "src/auto-imports.d.ts",
     ],
   },
-  // Vite+ lint（Oxlint）配置
+  // Vite+ lint（Oxlint）配置：规则统一写在 vite.config，不再依赖 eslint 配置文件
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "off" },
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ["src/components.d.ts", "src/auto-imports.d.ts"],
+    ignorePatterns: [
+      "src/components.d.ts",
+      "src/auto-imports.d.ts",
+      "dist/**",
+      "public/**",
+      "scripts/**",
+      "*.min.js",
+    ],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "no-debugger": "warn",
+      "no-console": "off",
+    },
   },
   resolve: {
     alias: {
@@ -105,6 +119,9 @@ export default defineConfig({
       extensions: ["jpg", "jpeg", "png", "svg", "webp"],
     }),
     VueSetupExtend(),
+    codeInspectorPlugin({
+      bundler: "vite",
+    }),
   ]),
   // publicDir: "",
   base: "./",

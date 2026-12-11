@@ -57,3 +57,26 @@ func Join(parts ...string) string {
 	}
 	return builder.String()
 }
+
+// NatsAddr 从 NATS 地址中截取主机地址(ip:端口), 去掉协议与账号密码
+// 例: nats://user:pass@10.1.2.3:4222 -> 10.1.2.3:4222
+// 控制台只展示该结果, 避免把账号密码带到前端
+func NatsAddr(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	// 去掉账号密码, 取最后一个 @ 之后(密码里可能含 @)
+	if i := strings.LastIndex(raw, "@"); i >= 0 {
+		raw = raw[i+1:]
+	}
+	// 去掉协议
+	if i := strings.Index(raw, "://"); i >= 0 {
+		raw = raw[i+3:]
+	}
+	// 去掉路径、查询参数等后缀
+	if i := strings.IndexAny(raw, "/?#"); i >= 0 {
+		raw = raw[:i]
+	}
+	return strings.TrimSpace(raw)
+}

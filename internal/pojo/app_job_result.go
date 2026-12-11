@@ -13,6 +13,22 @@ type AppJobResultQuery struct {
 	MonitorPayload string `json:"monitorPayload"`
 }
 
+// AppJobResultAggQuery 任务结果聚合查询：按命名空间全局检索，命名空间必填，
+// 其余为可选常用筛选（状态 / 服务 / 任务 / 说明 / 监控），不传就不限
+type AppJobResultAggQuery struct {
+	page.Pagination
+	NamespaceId    string `json:"namespaceId" binding:"required"`
+	StartDate      string `json:"startDate"`
+	EndDate        string `json:"endDate"`
+	Status         string `json:"status"`
+	AppName        string `json:"appName"`
+	JobName        string `json:"jobName"`
+	JobId          string `json:"jobId"`
+	Reason         string `json:"reason"`
+	MonitorStatus  string `json:"monitorStatus"`
+	MonitorPayload string `json:"monitorPayload"`
+}
+
 type AppJobResultCancelReq struct {
 	ID string `json:"id" binding:"required"`
 }

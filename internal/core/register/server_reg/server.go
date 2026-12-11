@@ -10,6 +10,7 @@ import (
 	"natsjob/pkg/datetime"
 	"natsjob/pkg/ids"
 	"natsjob/pkg/json"
+	"natsjob/pkg/strutil"
 	"natsjob/pkg/sysutil"
 	"time"
 
@@ -33,6 +34,12 @@ type ServerRegVo struct {
 	IsMaster    bool                `json:"isMaster"`
 	SystemInfo  *sysutil.SystemInfo `json:"systemInfo"`
 	NatsConnect bool                `json:"natsConnect"`
+	//当前节点实际连上的 NATS 地址(未连上时为配置地址)
+	NatsUrl string `json:"natsUrl"`
+	//最近一次 NATS 连接失败原因, 仅在未连接时有值
+	NatsError string `json:"natsError"`
+	//最近一次失败时间
+	NatsErrorTime string `json:"natsErrorTime"`
 }
 
 type ServerRegManager struct {
@@ -204,12 +211,22 @@ func (c *ServerRegManager) GetServerReg() *[]ServerRegVo {
 }
 
 func (c *ServerRegManager) GetCurrentServerReg() *ServerRegVo {
-	return &ServerRegVo{
+	vo := &ServerRegVo{
 		ID:         c.serverReg.ID,
 		Namespace:  c.serverReg.Namespace,
 		StartTime:  datetime.DateTimeMs(c.serverReg.StartTime),
 		UpdateTime: datetime.DateTimeMs(c.serverReg.UpdateTime),
 		IsMaster:   c.IsMaster,
 		SystemInfo: c.serverReg.SystemInfo,
+		//只展示 ip:端口, 地址里若带账号密码不向前端暴露; 断开时回退配置地址, 保证始终能看到目标
+		NatsUrl: strutil.NatsAddr(natsclient.Addr()),
 	}
+	//只在未连接时带出最近一次失败原因, 连接恢复后自动消失
+	if !natsclient.IsConnected() {
+		if msg, at := natsclient.LastError(); msg != "" {
+			vo.NatsError = msg
+			vo.NatsErrorTime = datetime.DateTimeMs(at)
+		}
+	}
+	return vo
 }

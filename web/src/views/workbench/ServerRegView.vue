@@ -60,6 +60,14 @@
         <div style="height: 20px;"></div>
         <n-card title="程序信息">
             <el-descriptions class="margin-top" :column="2" border>
+                <el-descriptions-item :span="2">
+                    <template #label>
+                        <div class="cell-item">
+                            节点 ID
+                        </div>
+                    </template>
+                    <span class="node-id">{{ data.id || "-" }}</span>
+                </el-descriptions-item>
                 <el-descriptions-item>
                     <template #label>
                         <div class="cell-item">
@@ -111,4 +119,10 @@ defineExpose({
 })
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+// 详情里的节点 ID 完整展示, 不截断
+.node-id {
+    font-weight: 600;
+    word-break: break-all;
+}
+</style>
