@@ -366,7 +366,7 @@ natsjob 底层采用 `github.com/robfig/cron/v3` 库实现定时任务调度，*
   <version>最新版</version>
 </dependency>
 ```
-工程化接口示例
+工程化接口示例,也可自行实现注解方式
 ```java
 @Slf4j
 @Component
